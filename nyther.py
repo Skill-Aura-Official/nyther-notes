@@ -41,5 +41,16 @@ class Notes:
             row = cur.fetchone()
             return row[0] if row else None
 
+    def names(self, scope, after=None, limit=50):
+        """Return up to `limit` (max 50) names of one scope, sorted, after the name `after`."""
+        if type(limit) is not int or not 1 <= limit <= 50:
+            raise ValueError("limit must be an integer from 1 to 50")
+        after = "" if after is None else _key(scope, after)[1]
+        with closing(self._db.execute(
+            "SELECT name FROM nyther_notes WHERE scope=? AND name>? ORDER BY name LIMIT ?",
+            (_key(scope, "x")[0], after, limit)
+        )) as cur:
+            return [row[0] for row in cur]
+
     def close(self):
         self._db.close()

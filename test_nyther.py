@@ -31,6 +31,25 @@ class TestNotes(unittest.TestCase):
                      ("r","a"*81,"v"), ("r","b","x"*4097), ("r","key"," ")]:
             self.assertRaises(ValueError, self.n.add, *args)
 
+    def test_names(self):
+        for i in range(120):
+            self.n.add("a", "n%03d" % i, "x")
+        self.n.add("b", "n000", "x")
+        self.n.add("b", "other", "x")
+        self.assertEqual(self.n.names("b"), ["n000", "other"])
+        page, seen = self.n.names("a"), []
+        self.assertEqual(len(page), 50)
+        while page:
+            seen += page
+            page = self.n.names("a", after=seen[-1])
+        self.assertEqual(seen, ["n%03d" % i for i in range(120)])
+        self.assertEqual(self.n.names("a", after="n119"), [])
+        self.assertEqual(self.n.names("a", limit=3), ["n000", "n001", "n002"])
+        self.assertEqual(self.n.names("nobody"), [])
+        for bad in (0, 51, True, "5"):
+            self.assertRaises(ValueError, self.n.names, "a", limit=bad)
+        self.assertRaises(ValueError, self.n.names, " ")
+
     def test_concurrent_persistence(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "notes.db"
